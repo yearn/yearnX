@@ -2,24 +2,26 @@ import {createContext, useCallback, useContext, useMemo, useState} from 'react';
 import {serialize} from 'wagmi';
 import axios from 'axios';
 import {useTokensWithBalance} from '@lib/hooks/useTokensWithBalance';
-import {toAddress, toNormalizedBN} from '@lib/utils';
+import {toAddress, toBigInt, toNormalizedBN} from '@lib/utils';
 import {createUniqueID} from '@lib/utils/tools.identifiers';
 import {useDeepCompareEffect} from '@react-hookz/web';
 
 import {
 	assignLlamaPrices,
-	assignYDaemonPrices,
+	assignYearnSpotPrices,
 	mergeLlamaResponse,
-	mergeYDaemonResponse,
 	prepareQueryStringForLlama,
-	prepareQueryStringForYDaemon,
-	usePricesDefaultProps
+	prepareYearnSpotPriceKeys,
+	usePricesDefaultProps,
+	YEARN_SPOT_PRICES_API,
+	YEARN_SPOT_PRICES_BATCH_SIZE
 } from './usePrices.helpers';
 
 import type {Dispatch, ReactElement, SetStateAction} from 'react';
 import type {Chain} from 'viem';
 import type {TDict, TNDict, TNormalizedBN, TToken} from '@lib/types';
 import type {TGetPriceProps, TPrices, TPricesProps, TPriceTokens} from '@lib/types/context.usePrices';
+import type {TYearnSpotPricesResponse} from './usePrices.helpers';
 
 const PricesContext = createContext<TPricesProps>(usePricesDefaultProps);
 export const WithPrices = (props: {children: ReactElement; supportedNetworks?: Chain[]}): ReactElement => {
@@ -85,13 +87,12 @@ export const WithPrices = (props: {children: ReactElement; supportedNetworks?: C
 	/**********************************************************************************************
 	 ** This function will fetch the prices for the tokens we want to use on the different
 	 ** endpoints available. A priority is given to the llama endpoint, and if the llama endpoint
-	 ** doesn't have the price, we will use the prices from the yDaemon endpoint.
+	 ** doesn't have the price, we will use the prices from the yearn.fi spot prices endpoint.
 	 *********************************************************************************************/
 	const fetchLists = useCallback(
 		async (_tokensToUse: TPriceTokens, dispatcher: Dispatch<SetStateAction<TPrices>>) => {
-			const queryStringForYDaemon = prepareQueryStringForYDaemon(_tokensToUse);
 			const queryStringForLlama = prepareQueryStringForLlama(_tokensToUse);
-			if (!queryStringForYDaemon || !queryStringForLlama) {
+			if (!queryStringForLlama) {
 				return;
 			}
 
@@ -122,41 +123,28 @@ export const WithPrices = (props: {children: ReactElement; supportedNetworks?: C
 			 ** Now we want to create a new _tokensToUse array only with the tokens we are
 			 ** missing the price
 			 *************************************************************************************/
-			const missingTokens = [];
-			for (const chainID in assignedPricesFromLlama) {
-				for (const address in assignedPricesFromLlama[chainID]) {
-					if (!assignedPricesFromLlama[chainID][address]) {
-						missingTokens.push({chainID: Number(chainID), address: toAddress(address)});
-					} else if (assignedPricesFromLlama[chainID][address].raw === 0n) {
-						missingTokens.push({chainID: Number(chainID), address: toAddress(address)});
-					}
-				}
-			}
+			const missingTokens = _tokensToUse.filter(
+				token => toBigInt(assignedPricesFromLlama[token.chainID]?.[toAddress(token.address)]?.raw) === 0n
+			);
 
 			/**************************************************************************************
-			 ** The ydaemon endpoint needs a GET request with some query arguments. In the web
-			 ** standard, URLs are limited in size. Thus, if we have a lot of tokens to fetch, we
-			 ** might have to split the request in multiple requests.
-			 ** Thus, we will create an array of requests to fetch the prices for the tokens with
-			 ** a batch of 100 tokens per request.
+			 ** The yearn.fi spot prices endpoint accepts at most 50 tokens per request, so we
+			 ** split the missing tokens in batches.
 			 *************************************************************************************/
-			const ydaemonRequests = [];
-			// if (missingTokens.length > 50) {
-			// 	const tokens = missingTokens.slice();
-			// 	while (tokens.length) {
-			// 		const chunk = tokens.splice(0, 50);
-			// 		ydaemonRequests.push(
-			// 			axios.get(`https://ydaemon.yearn.fi/prices/some/${prepareQueryStringForYDaemon(chunk)}`)
-			// 		);
-			// 	}
-			// } else {
-			ydaemonRequests.push(axios.get('https://ydaemon.yearn.fi/prices/all'));
-			// }
-			const allPricesFromYDaemon = await Promise.allSettled(ydaemonRequests);
-			const pricesFromYDaemon = mergeYDaemonResponse(allPricesFromYDaemon);
+			const yearnSpotPriceKeys = prepareYearnSpotPriceKeys(missingTokens);
+			const yearnRequests = [];
+			for (let i = 0; i < yearnSpotPriceKeys.length; i += YEARN_SPOT_PRICES_BATCH_SIZE) {
+				const chunk = yearnSpotPriceKeys.slice(i, i + YEARN_SPOT_PRICES_BATCH_SIZE);
+				yearnRequests.push(
+					axios.get<TYearnSpotPricesResponse>(YEARN_SPOT_PRICES_API, {
+						params: {coins: JSON.stringify(chunk)}
+					})
+				);
+			}
+			const pricesFromYearn = await Promise.allSettled(yearnRequests);
 
 			/**************************************************************************************
-			 ** We will update the prices object with the new prices from the llama and yDaemon
+			 ** We will update the prices object with the new prices from the llama and yearn.fi
 			 ** endpoints.
 			 *************************************************************************************/
 			dispatcher(previous => {
@@ -165,7 +153,7 @@ export const WithPrices = (props: {children: ReactElement; supportedNetworks?: C
 					newPrices[chainID] = {...previous[chainID]};
 				}
 				newPrices = assignLlamaPrices(pricesFromLlama, newPrices);
-				newPrices = assignYDaemonPrices(pricesFromYDaemon, newPrices);
+				newPrices = assignYearnSpotPrices(pricesFromYearn, newPrices);
 
 				return newPrices;
 			});
