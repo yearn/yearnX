@@ -22,3 +22,24 @@ jobs:
       sync-secrets: true
       identity-id: ${{ github.event_name == 'pull_request' && vars.DOPPLER_CF_PREVIEW_IDENTITY_ID || vars.DOPPLER_CF_PRODUCTION_IDENTITY_ID }}
       build-identity-id: ${{ github.event_name == 'pull_request' && vars.DOPPLER_CF_PREVIEW_BUILD_IDENTITY_ID || vars.DOPPLER_CF_PRODUCTION_BUILD_IDENTITY_ID }}
+  sites:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: yearn-x-aerodrome, dir: packages/aerodrome }
+          - { project: yearn-x-ajna, dir: packages/ajna }
+          - { project: yearn-x-curve, dir: packages/curve }
+          - { project: yearn-x-morpho, dir: packages/morpho }
+          - { project: yearn-x-optimism, dir: packages/optimism }
+          - { project: yearn-x-pendle, dir: packages/pendle }
+          - { project: yearn-x-pooltogether, dir: packages/poolTogether }
+          - { project: yearn-x-velodrome, dir: packages/velodrome }
+          - { project: yearn-space, dir: packages/landing }
+    uses: yearn/yearn-gha/.github/workflows/cloudflare-deploy.yml@30eb0a155b1b257160d3307b63994f1f705f5fc8
+    with:
+      project: ${{ matrix.project }}
+      working-directory: ${{ matrix.dir }}
+      sync-secrets: true
+      identity-id: ${{ github.event_name == 'pull_request' && vars.DOPPLER_CF_PREVIEW_IDENTITY_ID || vars.DOPPLER_CF_PRODUCTION_IDENTITY_ID }}
+      build-identity-id: ${{ github.event_name == 'pull_request' && vars.DOPPLER_CF_PREVIEW_BUILD_IDENTITY_ID || vars.DOPPLER_CF_PRODUCTION_BUILD_IDENTITY_ID }}

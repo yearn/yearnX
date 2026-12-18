@@ -97,17 +97,29 @@
       "dependencies": {
         "lib": "workspace:lib",
       },
+      "devDependencies": {
+        "@opennextjs/cloudflare": "1.20.17",
+        "wrangler": "4.163.0",
+      },
     },
     "packages/ajna": {
       "name": "yearnxajna",
       "dependencies": {
         "lib": "workspace:lib",
       },
+      "devDependencies": {
+        "@opennextjs/cloudflare": "1.20.17",
+        "wrangler": "4.163.0",
+      },
     },
     "packages/curve": {
       "name": "yearnxcurve",
       "dependencies": {
         "lib": "workspace:lib",
+      },
+      "devDependencies": {
+        "@opennextjs/cloudflare": "1.20.17",
+        "wrangler": "4.163.0",
       },
     },
     "packages/katana": {
@@ -124,6 +136,10 @@
       "name": "landing",
       "dependencies": {
         "lib": "workspace:lib",
+      },
+      "devDependencies": {
+        "@opennextjs/cloudflare": "1.20.17",
+        "wrangler": "4.163.0",
       },
     },
     "packages/lib": {
@@ -142,11 +158,19 @@
       "dependencies": {
         "lib": "workspace:lib",
       },
+      "devDependencies": {
+        "@opennextjs/cloudflare": "1.20.17",
+        "wrangler": "4.163.0",
+      },
     },
     "packages/optimism": {
       "name": "yearnxoptimism",
       "dependencies": {
         "lib": "workspace:lib",
+      },
+      "devDependencies": {
+        "@opennextjs/cloudflare": "1.20.17",
+        "wrangler": "4.163.0",
       },
     },
     "packages/pendle": {
@@ -154,17 +178,29 @@
       "dependencies": {
         "lib": "workspace:lib",
       },
+      "devDependencies": {
+        "@opennextjs/cloudflare": "1.20.17",
+        "wrangler": "4.163.0",
+      },
     },
     "packages/poolTogether": {
       "name": "yearnxpooltogether",
       "dependencies": {
         "lib": "workspace:lib",
       },
+      "devDependencies": {
+        "@opennextjs/cloudflare": "1.20.17",
+        "wrangler": "4.163.0",
+      },
     },
     "packages/velodrome": {
       "name": "yearnxvelodrome",
       "dependencies": {
         "lib": "workspace:lib",
+      },
+      "devDependencies": {
+        "@opennextjs/cloudflare": "1.20.17",
+        "wrangler": "4.163.0",
       },
     },
   },
