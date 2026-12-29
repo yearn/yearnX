@@ -36,7 +36,7 @@ Goal: Enable AI agents to work productively in this monorepo by following the es
 
 ## Integrations
 
-- WalletConnect (`WALLETCONNECT_PROJECT_ID`), Plausible (proxied under `/js/*`), YDaemon (`YDAEMON_BASE_URI`), Katana APR service (`KATANA_APR_SERVICE_API`).
+- WalletConnect (`WALLETCONNECT_PROJECT_ID`), Plausible (proxied under `/js/*`), Katana APR service (`KATANA_APR_SERVICE_API`).
 - RPCs fed via env maps in `packages/lib/next.config.js`; WS endpoints derived in Wagmi.
 
 ## Guardrails
